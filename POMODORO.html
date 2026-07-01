@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0a0a0a;--card:#141414;--red:#ef4444;--green:#10b981;--text:#f5f5f5;--muted:rgba(245,245,245,0.45);--border:rgba(255,255,255,0.1);}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;padding:20px;}
+
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;text-align:center;margin-bottom:24px;color:#f87171;}
+
+/* MODE TABS */
+.mode-tabs{display:flex;gap:8px;margin-bottom:24px;background:var(--card);border-radius:14px;padding:6px;}
+.mode-btn{flex:1;padding:10px;border:none;border-radius:10px;background:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.mode-btn.active{background:#ef4444;color:#fff;}
+
+/* TIMER */
+.timer-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;text-align:center;margin-bottom:16px;}
+.timer-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;}
+.timer-display{font-family:'JetBrains Mono',monospace;font-size:72px;font-weight:600;color:#f87171;letter-spacing:4px;margin-bottom:8px;}
+.timer-task{font-size:14px;color:var(--muted);margin-bottom:24px;min-height:20px;}
+.timer-btns{display:flex;gap:10px;justify-content:center;}
+.btn{padding:13px 28px;border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-start{background:#ef4444;color:#fff;min-width:120px;}
+.btn-start:hover{background:#dc2626;}
+.btn-start:active{transform:scale(0.97);}
+.btn-reset{background:rgba(255,255,255,0.08);color:var(--text);}
+.btn-reset:hover{background:rgba(255,255,255,0.15);}
+
+/* POMODORO COUNT */
+.pomo-count{display:flex;gap:8px;justify-content:center;margin-bottom:24px;}
+.pomo-dot{width:12px;height:12px;border-radius:50%;background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.3);transition:all 0.3s;}
+.pomo-dot.done{background:#ef4444;border-color:#ef4444;}
+
+/* ADD TASK */
+.add-task-row{display:flex;gap:10px;margin-bottom:16px;}
+.task-inp{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;}
+.task-inp:focus{border-color:rgba(239,68,68,0.4);}
+.task-inp::placeholder{color:var(--muted);}
+.add-btn{background:#ef4444;color:#fff;border:none;border-radius:12px;padding:13px 18px;font-size:18px;cursor:pointer;transition:all 0.2s;font-weight:700;}
+.add-btn:hover{background:#dc2626;}
+.add-btn:active{transform:scale(0.95);}
+
+/* TASK LIST */
+.sec-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:12px;}
+.task-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;}
+.task-item:hover{border-color:rgba(239,68,68,0.3);}
+.task-item.active-task{border-color:#ef4444;background:rgba(239,68,68,0.08);}
+.task-check{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,0.2);flex-shrink:0;}
+.task-name{flex:1;font-size:14px;font-weight:500;}
+.task-del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 6px;border-radius:6px;}
+.task-del:hover{color:var(--red);}
+
+/* DONE LIST */
+.done-item{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.done-check{width:22px;height:22px;border-radius:6px;background:#10b981;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;color:#fff;font-weight:700;}
+.done-name{flex:1;font-size:14px;color:var(--muted);text-decoration:line-through;}
+.done-time{font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(16,185,129,0.6);}
+
+.empty{text-align:center;padding:24px;color:var(--muted);font-size:13px;}
+
+/* TOAST */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-10px);background:#141414;border:1px solid rgba(239,68,68,0.4);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:500;z-index:999;opacity:0;transition:all 0.3s;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="logo">🍅 Pomodoro</div>
+
+<div class="toast" id="toast">✅ Done!</div>
+
+<!-- MODE TABS -->
+<div class="mode-tabs">
+  <button class="mode-btn active" onclick="setMode(25,'Pomodoro',this)">🍅 Pomodoro</button>
+  <button class="mode-btn" onclick="setMode(5,'Short Break',this)">☕ Short Break</button>
+  <button class="mode-btn" onclick="setMode(15,'Long Break',this)">😴 Long Break</button>
+</div>
+
+<!-- TIMER -->
+<div class="timer-card">
+  <div class="timer-label" id="modeLabel">POMODORO</div>
+  <div class="timer-display" id="timerDisplay">25:00</div>
+  <div class="timer-task" id="timerTask">Select a task below to focus on</div>
+  <div class="timer-btns">
+    <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">▶ Start</button>
+    <button class="btn btn-reset" onclick="resetTimer()">↺ Reset</button>
+  </div>
+</div>
+
+<!-- POMODORO COUNT -->
+<div class="pomo-count" id="pomoDots"></div>
+
+<!-- ADD TASK -->
+<div class="add-task-row">
+  <input class="task-inp" id="taskInp" placeholder="What will you work on?" onkeydown="if(event.key==='Enter')addTask()">
+  <button class="add-btn" onclick="addTask()">+</button>
+</div>
+
+<!-- TASK QUEUE -->
+<div class="sec-title">📋 Tasks</div>
+<div id="taskList"></div>
+
+<!-- COMPLETED -->
+<div class="sec-title" style="margin-top:20px">✅ Completed</div>
+<div id="doneList"></div>
+
+<script>
+// ── STATE ──
+var totalMins = 25;
+var secsLeft = 25 * 60;
+var running = false;
+var interval = null;
+var pomosCompleted = 0;
+var activeTaskId = null;
+
+var tasks = JSON.parse(localStorage.getItem('pomo_tasks') || '[]');
+var done  = JSON.parse(localStorage.getItem('pomo_done')  || '[]');
+
+function save() {
+  localStorage.setItem('pomo_tasks', JSON.stringify(tasks));
+  localStorage.setItem('pomo_done',  JSON.stringify(done));
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2,4);
+}
+
+// ── TIMER ──
+function setMode(mins, label, el) {
+  resetTimer();
+  totalMins = mins;
+  secsLeft  = mins * 60;
+  document.getElementById('modeLabel').textContent = label.toUpperCase();
+  document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.remove('active'); });
+  el.classList.add('active');
+  updateDisplay();
+}
+
+function toggleTimer() {
+  if (running) {
+    // PAUSE
+    clearInterval(interval);
+    running = false;
+    document.getElementById('startBtn').textContent = '▶ Resume';
+  } else {
+    // START
+    running = true;
+    document.getElementById('startBtn').textContent = '⏸ Pause';
+    interval = setInterval(function() {
+      secsLeft--;
+      updateDisplay();
+      if (secsLeft <= 0) {
+        clearInterval(interval);
+        running = false;
+        pomosCompleted++;
+        renderDots();
+        document.getElementById('startBtn').textContent = '▶ Start';
+        showToast('🍅 Pomodoro done! Take a break!');
+        // Play beep
+        try {
+          var ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var o = ctx.createOscillator();
+          var g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.type = 'sine';
+          o.frequency.setValueAtTime(880, ctx.currentTime);
+          g.gain.setValueAtTime(0.3, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+          o.start(); o.stop(ctx.currentTime + 0.8);
+        } catch(e) {}
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  secsLeft = totalMins * 60;
+  document.getElementById('startBtn').textContent = '▶ Start';
+  updateDisplay();
+}
+
+function updateDisplay() {
+  var m = Math.floor(secsLeft / 60);
+  var s = secsLeft % 60;
+  document.getElementById('timerDisplay').textContent =
+    (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function renderDots() {
+  var el = document.getElementById('pomoDots');
+  var html = '';
+  for (var i = 0; i < 4; i++) {
+    html += '<div class="pomo-dot' + (i < pomosCompleted % 4 ? ' done' : '') + '"></div>';
+  }
+  el.innerHTML = html;
+}
+
+// ── TASKS ──
+function addTask() {
+  var val = document.getElementById('taskInp').value.trim();
+  if (!val) { showToast('⚠️ Enter a task!'); return; }
+  tasks.push({ id: uid(), name: val });
+  save();
+  document.getElementById('taskInp').value = '';
+  renderTasks();
+  showToast('📋 Task added!');
+}
+
+function selectTask(id) {
+  activeTaskId = id;
+  var t = tasks.find(function(x){ return x.id === id; });
+  document.getElementById('timerTask').textContent = t ? '🎯 ' + t.name : '';
+  renderTasks();
+}
+
+function completeTask(id) {
+  var t = tasks.find(function(x){ return x.id === id; });
+  if (!t) return;
+  tasks = tasks.filter(function(x){ return x.id !== id; });
+  done.unshift({ id: uid(), name: t.name, time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}) });
+  if (activeTaskId === id) {
+    activeTaskId = null;
+    document.getElementById('timerTask').textContent = 'Select a task below to focus on';
+  }
+  save();
+  renderTasks();
+  renderDone();
+  showToast('✅ Task completed!');
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(function(x){ return x.id !== id; });
+  if (activeTaskId === id) {
+    activeTaskId = null;
+    document.getElementById('timerTask').textContent = 'Select a task below to focus on';
+  }
+  save();
+  renderTasks();
+}
+
+function renderTasks() {
+  var el = document.getElementById('taskList');
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty">No tasks yet. Add one above! 📝</div>';
+    return;
+  }
+  el.innerHTML = tasks.map(function(t) {
+    var isActive = t.id === activeTaskId;
+    return '<div class="task-item' + (isActive ? ' active-task' : '') + '" onclick="selectTask(\'' + t.id + '\')">'
+      + '<div class="task-check" onclick="completeTask(\'' + t.id + '\');event.stopPropagation()" style="cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)">✓</div>'
+      + '<div class="task-name">' + t.name + '</div>'
+      + '<button class="task-del" onclick="deleteTask(\'' + t.id + '\');event.stopPropagation()">🗑️</button>'
+      + '</div>';
+  }).join('');
+}
+
+function renderDone() {
+  var el = document.getElementById('doneList');
+  if (!done.length) {
+    el.innerHTML = '<div class="empty">No completed tasks yet.</div>';
+    return;
+  }
+  el.innerHTML = done.slice(0,10).map(function(t) {
+    return '<div class="done-item">'
+      + '<div class="done-check">✓</div>'
+      + '<div class="done-name">' + t.name + '</div>'
+      + '<div class="done-time">' + t.time + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(function(){ t.classList.remove('show'); }, 2500);
+}
+
+// ── INIT ──
+updateDisplay();
+renderDots();
+renderTasks();
+renderDone();
+</script>
+</body>
+</html>
